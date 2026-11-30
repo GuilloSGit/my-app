@@ -149,6 +149,11 @@ async function main() {
   if (error) throw new Error(`No se pudo guardar el resultado: ${error.message}`);
 
   if (!ok) {
+    // Que la corrida quede en rojo (2026-11-30: con la sesión vencida figuraba
+    // "success" y pasó desapercibido). exitCode y no process.exit(): el mail
+    // de abajo todavía tiene que salir.
+    process.exitCode = 1;
+
     const shouldAlert =
       !previous || previous.ok || Date.now() - new Date(previous.checked_at).getTime() > ALERT_REMINDER_MS;
     if (shouldAlert) {

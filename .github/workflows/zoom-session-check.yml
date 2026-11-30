@@ -9,7 +9,8 @@ name: Zoom - verificar sesión
 # `gh workflow run zoom-session-check.yml`. Desde 2026-09-19 también corre
 # solo cada 10hs, encadenado tras reconcile (repo público: minutos gratis) para enterarnos de un
 # vencimiento antes de que rompa una sincronización — si falla manda un
-# mail (ver check-session.ts). Guarda constancia (captura + reuniones
+# mail y la corrida queda en rojo (ver check-session.ts). Diario desde
+# 2026-11-30. Guarda constancia (captura + reuniones
 # vistas) en cada corrida.
 #
 # Restaurar sesión: mismo mecanismo que zoom-apply-browser.yml (13 pedazos
@@ -18,7 +19,7 @@ name: Zoom - verificar sesión
 
 on:
   schedule:
-    - cron: "20 0 * * 1,4" # lunes y jueves 00:20Z, después del reconcile (:00); 2 por semana desde 2026-11-23
+    - cron: "20 0 * * *" # diario 00:20Z, después del reconcile (:00); desde 2026-11-30
   workflow_dispatch: {}
 
 concurrency:
