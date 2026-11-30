@@ -908,14 +908,14 @@ Antes cada corrida de CI restauraba la MISMA captura desde los secrets `ZOOM_SES
 - **Verificado 2026-09-27**: la tabla nunca se había sembrado de verdad hasta esa fecha (`zoom_session_state` seguía vacía 6 días después de crearse) — no por un bug de sesión, sino porque **`reconcile` venía devolviendo 401 en cada corrida de `pg_cron` desde el 17/9**, sin excepción, sin que nada lo mostrara: el token compartido `RECONCILE_INTERNAL_TOKEN` (Supabase secret) y `reconcile_internal_token` (Vault, el que arma el `Authorization` del cron) habían quedado desincronizados. `reconcile_runs` no tenía filas nuevas desde el 17/9 pese a que `cron.job_run_details` mostraba la corrida disparándose puntual cada 10hs — la pista real estuvo en `net._http_response` (`status_code: 401`, `{"error":"unauthorized"}`), no en ninguna tabla de la app. **Fix**: rotar ambos al mismo valor nuevo (`supabase secrets set` + `select vault.update_secret(id, nuevo_valor)`). Una vez sincronizados, `reconcile` disparado a mano generó ocurrencias nuevas al toque y recién ahí `zoom:upload-session` sembró la tabla por primera vez. **Si vuelve a haber un período largo sin ocurrencias nuevas pese a que `pg_cron` está activo, chequear `net._http_response` antes que la sesión de Zoom** — esa tabla solo guarda las respuestas más recientes (se purga sola), así que hay que mirarla poco después de una corrida.
 - **Sin verificar todavía**: que la sesión, ya sembrada de verdad, dure días en vez de horas.
 
-### Cadena de crons (cada 10hs desde 2026-09-19; desde 2026-11-23 session-check lun/jue y drift-check lun)
+### Cadena de crons (cada 10hs desde 2026-09-19; session-check diario desde 2026-11-30, drift-check lunes desde 2026-11-23)
 
 Todo gratis: el repo es público (minutos de GitHub Actions ilimitados) y `pg_cron` es parte del free tier de Supabase. Corren encadenados, nunca a la vez — las tres automatizaciones comparten UNA sesión de Zoom, y un drift-check corrido mientras `reconcile` todavía aplica cambios compararía contra un estado a medias (falsas divergencias):
 
 | Minuto (00/10/20 UTC = 21/07/17 hora local) | Qué | Dónde |
 |---|---|---|
 | :00 | `reconcile` → al terminar dispara `zoom-apply-browser` | pg_cron (Supabase) |
-| :20 | `zoom-session-check` (constancia + mail si falla) — desde 2026-11-23 solo lunes y jueves (`20 0 * * 1,4`) | GitHub Actions |
+| :20 | `zoom-session-check` (constancia; si falla, mail y corrida en rojo) — diario (`20 0 * * *`) desde 2026-11-30 | GitHub Actions |
 | :30 | `zoom-drift-check` — desde 2026-11-23 solo lunes (`30 0 * * 1`) (mail solo por divergencias **nuevas**, ver `lib/drift-diff.ts`) | GitHub Actions |
 
 Los tres workflows comparten `concurrency: group: zoom-account` (`cancel-in-progress: false`): si GitHub demora un cron (pasa, es best-effort), se encolan en vez de pisarse. Mientras `reconcile`/apply corren cada 10hs, ya hacen de "wake-up call" de la sesión — pero no está garantizado que eso evite el vencimiento (hasta 2026-09-21 el CI descartaba las cookies renovadas al terminar; ver "Dónde vive la sesión"); la constancia del chequeo de sesión va a mostrar cuánto dura realmente.

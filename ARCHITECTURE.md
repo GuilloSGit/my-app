@@ -207,7 +207,8 @@ zoom-automation/            Script standalone (Node + Playwright, fuera de
                                (el 'update' pasa el passcode fijo a completeJob,
                                si no la base nunca se entera del valor real)
   check-session.ts             Chequeo liviano (sin tocar el outbox): navega y
-                               guarda el resultado en zoom_session_checks
+                               guarda el resultado en zoom_session_checks; si
+                               no da OK avisa por email y termina con error
   drift-check.ts                Compara TODA la cuenta de Zoom contra
                                meeting_occurrences (listMeetingIds +
                                readMeetingSummary), guarda en
@@ -226,7 +227,9 @@ zoom-automation/            Script standalone (Node + Playwright, fuera de
   lib/outbox.ts                Mismo contrato RPC que usa zoom-apply
 .github/workflows/zoom-apply-browser.yml   Sin schedule: propio a propósito,
                              solo workflow_dispatch (ver Fase 5 arriba)
-.github/workflows/zoom-session-check.yml   Ídem, para el chequeo de sesión
+.github/workflows/zoom-session-check.yml   Cron diario (00:20 UTC) +
+                             workflow_dispatch: chequeo de sesión (en rojo si
+                             está vencida)
 .github/workflows/zoom-drift-check.yml     Cron semanal (lunes 00:30 UTC)
                              + workflow_dispatch — a diferencia de los otros
                              dos, sí tiene schedule: propio desde el arranque

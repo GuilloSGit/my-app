@@ -34,18 +34,8 @@
 | 2026-09-17 (continuación) — Botón "Verificar sesión de Zoom" + `zoom:upload-session` | `docs/historial/2026-09.md` |
 | 2026-09-17 (continuación) — Validación de "múltiplo de 15 minutos" en las tres capas: editor de horario, `schedule-write` y `setStartTime` | `docs/historial/2026-09.md` |
 | 2026-09-17 (cierre) — `drift-check` diseñado e implementado (Fase 5, último ítem del roadmap) | `docs/historial/2026-09.md` |
+| 2026-09-19 — Panel de automatización: copy de la tarjeta 1 + link "Dashboard" en el navbar | `docs/historial/2026-09.md` |
 <!-- INDICE-FIN -->
-
-## 2026-09-19 — Panel de automatización: copy de la tarjeta 1 + link "Dashboard" en el navbar
-
-Solo UI/docs, sin cambios de backend.
-
-- **Tarjeta 1 de `/dashboard/automatizacion`**: "Gestión diaria" → "Excepciones puntuales", con leyenda basada en el uso real confirmado por el usuario (Asamblea, transmisión de JW Stream por visita de la Sucursal Mundial: cancelar la reunión de entresemana y/o mover un horario), no en ejemplos genéricos como feriados.
-- **`components/navbar.tsx`**: link "Dashboard" (desktop) / "Volver al dashboard" (mobile) en cualquier sub-página logueada que no sea `/dashboard` ni la landing (ej. `/dashboard/automatizacion`). Documentado en `ARCHITECTURE.md`.
-- `.gitignore`: se ignora `*.code-workspace`.
-- Test: el mock de `Occurrence` en `automatizacion-page.test.tsx` no tenía `zoomMeetingId` (`tsc --noEmit` fallaba, Vitest no); agregado.
-- Verificación: `lint`, `build`, `test:run` (194), `playwright` (7) y `tsc --noEmit` verdes. El navbar/panel no se probó logueado de verdad (magic link no automatizable).
-- **Pendiente del drift-check (verificado el 2026-09-19 contra el estado real)**: la migración `20260917220000` ya está aplicada en remoto, pero **falta** deployar la Edge Function `zoom-drift-check-dispatch`, cargar el secret `RESEND_API_KEY` en GitHub, y correr `gh workflow run zoom-drift-check.yml` una vez (nunca corrió) para verificar los selectores nuevos antes de marcar el ítem `[x]` en `ROADMAP.md`.
 
 ## 2026-09-19 — Primera corrida real de drift-check: 3 bugs encontrados y corregidos
 
@@ -123,3 +113,9 @@ Arrancó por un mail de GitHub Actions: `zoom-drift-check` fallando ("sesión ve
 
 ## 2026-11-23 (cierre) — Compactación de docs
 - `PROGRESS.md` 127 KB → ~25 KB: 25 entradas de septiembre rotadas sin cambios a `docs/historial/2026-09.md` + tabla índice (`scripts/rotar-progress.py`, idempotente). `ZOOM_AUTOMATION.md` con tabla índice sección → línea (`scripts/indexar-docs.py`). Verificado línea por línea que no se perdió texto. Memoria `project_my_app.md` 62 KB → ~6 KB núcleo + `project_my_app_archivo.md` (texto íntegro). ARCHITECTURE (30 KB) y ROADMAP (22 KB) quedaron como están (bajo el umbral). `/cierre` corre los scripts.
+
+## 2026-11-30 — Sesión vencida; chequeo diario y en rojo cuando falla
+- Falló `zoom-drift-check` (redirigió a /signin). El `session-check` ya la había visto vencida el 26/11 08:36Z, pero la corrida figuraba `success`. Último OK: 23/11 22:11Z. Hipótesis "el uso frecuente la vence": sin respaldo (venció en menos de 3 días con chequeos reducidos).
+- Recapturada y subida por el usuario; session-check OK (8/8 reuniones) y drift-check con 0 divergencias.
+- `check-session.ts`: con `ok=false` termina con exit code 1 (después de guardar el resultado y mandar el mail). `zoom-session-check` vuelve a diario (`20 0 * * *`); drift-check sigue semanal.
+- A observar: si con el chequeo diario (que guarda la sesión renovada) dura más. No está comprobado.
