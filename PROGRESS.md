@@ -35,17 +35,8 @@
 | 2026-09-17 (continuación) — Validación de "múltiplo de 15 minutos" en las tres capas: editor de horario, `schedule-write` y `setStartTime` | `docs/historial/2026-09.md` |
 | 2026-09-17 (cierre) — `drift-check` diseñado e implementado (Fase 5, último ítem del roadmap) | `docs/historial/2026-09.md` |
 | 2026-09-19 — Panel de automatización: copy de la tarjeta 1 + link "Dashboard" en el navbar | `docs/historial/2026-09.md` |
+| 2026-09-19 — Primera corrida real de drift-check: 3 bugs encontrados y corregidos | `docs/historial/2026-09.md` |
 <!-- INDICE-FIN -->
-
-## 2026-09-19 — Primera corrida real de drift-check: 3 bugs encontrados y corregidos
-
-Primera corrida real contra la cuenta (deploy de la Edge Function y `RESEND_API_KEY` ya hechos por el usuario). Resultado inicial: 9 `missing_in_zoom` — todos falsos positivos.
-
-- **Sesión de CI vencida tratada como "no existe"**: `readMeetingSummary` devolvía `null` al caer en `/signin` y `listMeetingIds` devolvía `[]`. Ahora ambos llaman a `assertSessionActive` y tiran un error explícito (con instrucciones de recaptura). Un vencimiento futuro da un error claro, no una tanda de avisos falsos por mail. Confirmado con el chequeo de sesión (#4, 13:12 UTC: "Sesión vencida").
-- **Pedazos sobrantes de la sesión**: al recapturar, la sesión pasó de 13 a 4 pedazos; los secrets 5..13 viejos seguían en GitHub y los workflows los concatenan → sesión corrupta. `upload-session.ts` ahora borra los `ZOOM_SESSION_STATE_B64_N` con N > cantidad de pedazos, y solo avisa si la sesión supera los 13 que leen los workflows.
-- **Lectura de campos del form de edición** (primer selector de drift-check verificado contra el DOM real, vía captura de la falla): el combobox de hora es un `<input>` (`innerText()` daba `""`) → ahora se lee `.value` con fallback a `textContent`; y la fecha se muestra como `DD/MM/YYYY`, no como el label en inglés → `parseZoomDateTime` acepta ambos. Tests nuevos en `__tests__/zoom/parse-zoom-date-time.test.ts`.
-- Verificación: `tsc --noEmit` (raíz y `zoom-automation/`), lint, 200 tests. Falta: correr `zoom-drift-check.yml` de nuevo con este código pusheado.
-- **Verificado**: tras el push de `2b9b7a2`, `zoom-drift-check.yml` (run `35446059120`) terminó en verde con **0 divergencias** guardadas en `drift_check_runs` — las 9 reuniones reales coinciden con la base en tema/horario/duración. Ítem de Fase 5 marcado `[x]` en `ROADMAP.md`. Sin verificar todavía: el mail de Resend (solo sale con ≥1 divergencia) y el cron semanal de los domingos.
 
 ## 2026-09-19 — "Verificar sesión" con constancia + chequeo diario con aviso
 
@@ -119,3 +110,8 @@ Arrancó por un mail de GitHub Actions: `zoom-drift-check` fallando ("sesión ve
 - Recapturada y subida por el usuario; session-check OK (8/8 reuniones) y drift-check con 0 divergencias.
 - `check-session.ts`: con `ok=false` termina con exit code 1 (después de guardar el resultado y mandar el mail). `zoom-session-check` vuelve a diario (`20 0 * * *`); drift-check sigue semanal.
 - A observar: si con el chequeo diario (que guarda la sesión renovada) dura más. No está comprobado.
+
+## 2026-12-31 — Faltaban las reuniones del 31/12 y 02/01: `create` fallidos sin reintento
+- El usuario no veía la reunión de hoy. Ambas ocurrencias seguían `pending`: los jobs 124 y 125 (creados el 28/11) quedaron `failed` tras 5 intentos entre el 28 y el 29/11 (timeout en el campo Tema; coincide con la sesión vencida del 24 al 30/11). Al recapturar la sesión no se reencolaron.
+- Arreglo (aprobado por el usuario, ~17:30 ART): jobs a `pending`, `attempts=0`, y `zoom-apply-browser.yml` a mano (run 53033483027). Creadas 31/12 (83413541892) y 02/01 (81762530898), ambas `synced`. `zoom_outbox` sin nada distinto de `done`.
+- Hueco abierto: un job `failed` no avisa (`apply.ts` termina en verde), no se reencola, y el session-check no lo cuenta.
