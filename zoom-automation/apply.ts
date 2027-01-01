@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { pullSession, pushSession } from "./lib/session-store";
+import { alertFailedJobs } from "./lib/failed-jobs";
 import { makeSupabase, dequeueJobs, completeJob, type ZoomOutboxRow } from "./lib/outbox";
 import { ZoomBrowserClient, type ZoomMeetingDesired } from "./lib/zoom-browser";
 
@@ -34,6 +35,7 @@ async function main() {
   const client = new ZoomBrowserClient();
   await client.open();
 
+  const erroredIds: number[] = [];
   try {
     for (const job of jobs) {
       console.log(`Job ${job.id} (${job.action}) — occurrence ${job.occurrence_id}`);
@@ -66,6 +68,7 @@ async function main() {
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         console.error(`Job ${job.id} FALLÓ: ${message}`);
+        erroredIds.push(job.id);
         await completeJob(supabase, job.id, { success: false, error: message });
       }
     }
@@ -76,6 +79,10 @@ async function main() {
   } finally {
     await client.close();
   }
+
+  // Un job en `failed` pone la corrida en rojo y manda un correo (2026-12-31:
+  // dos quedaron así un mes sin que nadie se enterara).
+  if (await alertFailedJobs(supabase, erroredIds)) process.exitCode = 1;
 }
 
 main().catch((e) => {

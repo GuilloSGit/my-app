@@ -83,13 +83,14 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: npm run zoom:apply
 
       - name: Subir capturas de pantalla de fallas (si hubo)
-        # `if: failure()` nunca disparaba: apply.ts atrapa el error de cada
-        # job del outbox y sigue con el siguiente, así que el step de arriba
-        # nunca sale con código de error aunque jobs individuales hayan
-        # fallado y dejado capturas — gotcha encontrado 2026-09-13.
+        # `if: failure()` no alcanza: apply.ts atrapa el error de cada job y
+        # sigue con el siguiente; el step de arriba solo sale en rojo cuando
+        # un job agota los reintentos (`failed`). Un intento fallido que se va
+        # a reintentar deja capturas con el step en verde (2026-09-13).
         # `if-no-files-found: ignore` de abajo ya cubre el caso sin fallas.
         if: always()
         uses: actions/upload-artifact@v7
